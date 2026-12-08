@@ -3,7 +3,7 @@
 Learn country **names, locations, flags and capitals** — by region (World → continent → e.g. Baltics, Southeast Asia).
 
 ## Modes
-- **▶ Quiz** – adaptive. Each round shows one fact (name / flag / capital / highlighted on map) and asks for the others, so you learn them together. Mistakes come back soon; ~6 new countries are in rotation at a time; a country counts as learned after 3 correct answers per skill. 💡 = hint (no credit).
+- **▶ Quiz** – adaptive. Each round shows one fact (name / flag / capital / highlighted on map) and asks for the others, so you learn them together. Mistakes come back soon; ~6 new countries are in rotation at a time; a country counts as learned after 3 correct in a row per skill. Countries you often miss come up more; after 10 in a row (glowing icon in Learn) a country is mastered and only shows up rarely. 💡 = hint (no credit).
 - **📖 Learn** – tap any country: it says the name, shows flag, capital, neighbours. Search box, ◀ ▶ to step through, list view, Aa = label every country.
 - **🎯 Sweep** – every country in the region once, highlighted on the map; score + "retry missed" at the end.
 - **⌨ Type all** – type every country (or capital) you can; the map fills in.

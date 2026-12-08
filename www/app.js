@@ -11,6 +11,7 @@ const SK = {
   cap: { i: '🏛️', t: 'Capital' },
 };
 const MASTER = 3;     // correct-in-a-row boxes to count as learned
+const SOLID = 10;     // correct-in-a-row to count as mastered: shown rarely
 const ACTIVE = 6;     // how many unlearned countries in rotation at once
 
 // ---------- storage ----------
@@ -23,7 +24,8 @@ const st = (cc, sk) => S.stats[cc]?.[sk];
 const box = (cc, sk) => st(cc, sk)?.b || 0;
 function record(cc, sk, ok, hinted) {
   const o = ((S.stats[cc] ||= {})[sk] ||= { b: 0, t: 0, w: 0 });
-  if (ok) { if (!hinted) o.b = Math.min(o.b + 1, 6); }
+  o.n ??= o.b; // older saves: no total-correct count yet
+  if (ok) { if (!hinted) { o.b = Math.min(o.b + 1, 20); o.n++; } }
   else { o.b = 0; o.w++; }
   o.t = Date.now();
   save();
@@ -98,6 +100,8 @@ const selName = (sel = S.sel) => sel.map(id => {
   if (!p || !/^(Northern|Western|Central|Southern|Eastern|North|West|East|South)$/.test(g.name)) return g.name;
   return p.id === "americas" ? `${g.name} America` : `${g.name} ${p.name}`;
 }).join(' + ');
+// How often you get it wrong (smoothed: unseen = 0.5), 0..1
+const errRate = (cc, sk) => { const o = st(cc, sk); return o ? (o.w + 1) / (o.w + (o.n ?? o.b) + 2) : 0.5; };
 const learned = (cc, skills) => skills.every(s => box(cc, s) >= MASTER);
 const pct = (codes, skills) => codes.length ? codes.filter(c => learned(c, skills)).length / codes.length : 0;
 
@@ -233,6 +237,21 @@ function Quiz(codes, mode = 'drill') {
   const level = cc => Math.min(...skills.map(s => box(cc, s)));
   const seen = cc => skills.some(s => st(cc, s));
   const lastT = cc => Math.max(0, ...skills.map(s => st(cc, s)?.t || 0));
+  const hard = cc => Math.max(...skills.map(s => errRate(cc, s))); // worst skill decides
+  // learning pool: harder + lower streak = more often
+  const wLearn = cc => (0.5 + 2 * hard(cc)) / (1 + level(cc));
+  // review pool, 0..1: fresh learns ~1, long streaks fade, mastered (SOLID) very rare
+  const wReview = cc => {
+    const l = level(cc);
+    const f = l >= SOLID ? 0.06 : 1 / Math.sqrt(l - MASTER + 1);
+    return f * Math.min(1, 0.4 + 1.5 * hard(cc));
+  };
+  const pickW = (pool, wf) => {
+    const w = pool.map(wf);
+    let r = Math.random() * d3.sum(w);
+    for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
+    return pool[0];
+  };
 
   app.innerHTML = `
   <div class="quiz ${useMap ? 'withmap' : 'nomap'}">
@@ -299,17 +318,19 @@ function Quiz(codes, mode = 'drill') {
     const active = unl.filter(c => seen(c) || intro.has(c));
     for (const c of unl) { if (active.length >= ACTIVE) break; if (!active.includes(c)) { active.push(c); intro.add(c); } }
     let pool = active.filter(c => !avoid.has(c));
-    const learnedC = codes.filter(c => level(c) >= MASTER && !avoid.has(c));
-    if (learnedC.length && (!pool.length || Math.random() < 0.15)) {
-      learnedC.sort((a, b) => lastT(a) - lastT(b));
-      return rnd(learnedC.slice(0, 4));
+    const rev = codes.filter(c => level(c) >= MASTER && !avoid.has(c));
+    if (rev.length) {
+      // review chance (up to 20%) shrinks as reviews become mastered
+      const avg = d3.mean(rev, wReview);
+      if (!pool.length || Math.random() < 0.2 * avg) {
+        const now = Date.now();
+        const stale = cc => 1 + Math.min(3, (now - lastT(cc)) / 864e5); // longer unseen = more likely, up to 4x
+        return pickW(rev, c => wReview(c) * stale(c));
+      }
     }
     if (!pool.length) pool = codes.filter(c => !avoid.has(c));
     if (!pool.length) pool = codes;
-    const w = pool.map(c => 1 / (1 + level(c)));
-    let r = Math.random() * d3.sum(w);
-    for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
-    return pool[0];
+    return pickW(pool, wLearn);
   }
 
   function newRound() {
@@ -505,7 +526,7 @@ function Explore(codes) {
   $('#x').onclick = () => show(Home());
   const sheet = $('.sheet'), tip = $('.tip');
 
-  const dots = cc => `<span class="dots">${S.skills.map(s => `<i class="${box(cc, s) >= MASTER ? 'on' : box(cc, s) ? 'half' : ''}" title="${SK[s].t}">${SK[s].i}</i>`).join('')}</span>`;
+  const dots = cc => `<span class="dots">${S.skills.map(s => `<i class="${box(cc, s) >= SOLID ? 'on solid' : box(cc, s) >= MASTER ? 'on' : box(cc, s) ? 'half' : ''}" title="${SK[s].t}: ${box(cc, s)} in a row">${SK[s].i}</i>`).join('')}</span>`;
   const info = cc => {
     const c = BY[cc];
     return `${flag(cc)}<div class="ti"><b>${esc(c.n)}</b><span>🏛️ ${esc(c.cap)}</span>${dots(cc)}</div>`;

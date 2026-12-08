@@ -176,6 +176,7 @@ svg.map:active { cursor: grabbing; }
 .dots i { font-style: normal; font-size: 13px; opacity: .25; filter: grayscale(1); }
 .dots i.half { opacity: .6; }
 .dots i.on { opacity: 1; filter: none; }
+.dots i.solid { text-shadow: 0 0 6px gold; }
 .ex-list { flex: 1; overflow: auto; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; align-content: start; }
 .lc { cursor: pointer; }
 .lc .flag { width: 64px; flex: none; }
