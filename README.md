@@ -2,14 +2,17 @@
 
 Learn country **names, locations, flags and capitals** — by region (World → continent → e.g. Baltics, Southeast Asia).
 
-## Modes
-- **▶ Quiz** – adaptive. Each round shows one fact (name / flag / capital / highlighted on map) and asks for the others, so you learn them together. Mistakes come back soon; ~6 new countries are in rotation at a time; a country counts as learned after 3 correct answers per skill. 💡 = hint (no credit).
-- **📖 Learn** – tap any country: it says the name, shows flag, capital, neighbours. Search box, ◀ ▶ to step through, list view, Aa = label every country.
-- **🎯 Sweep** – every country in the region once, highlighted on the map; score + "retry missed" at the end.
-- **⌨ Type all** – type every country (or capital) you can; the map fills in.
-- **✗ n** – practise only the ones you got wrong.
+## Regions
+Tap a region to use it. **Hold** a region (or right-click on desktop) to select several, then tap more to add or remove them — across continents too — and press *Use these regions*.
 
-Pick what to practise (Name / Map / Flag / Capital) and the answer style (4 or 6 choices, or typing). Progress is saved on the device.
+## Modes
+- **Start quiz** – adaptive. Each round shows one fact (name / flag / capital / highlighted on map) and asks for the others, so you learn them together. Mistakes come back soon; ~6 new countries are in rotation at a time; a country counts as learned after 3 correct answers per skill. *Hint* gives no credit.
+- **Study** – tap any country: it says the name, shows flag, capital, neighbours. Search, Prev/Next, list view, *Names* labels every country.
+- **Sweep** – every country in the region once, highlighted on the map; score + "Retry missed" at the end.
+- **Name them all** – type every country (or capital) you can; the map fills in.
+- **Review mistakes** – practise only the ones you got wrong.
+
+Pick what to practise (Name / Map / Flag / Capital) and how to answer (4 or 6 choices, or typing). Progress is saved on the device.
 
 ## Run on a computer
 ```

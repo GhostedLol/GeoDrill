@@ -65,7 +65,7 @@ class GeoMap {
 
     const svg = this.svg = d3.select(el).append('svg')
       .attr('class', 'map').attr('viewBox', `0 0 ${W} ${H}`);
-    svg.append('rect').attr('class', 'sea').attr('width', W).attr('height', H);
+    svg.append('rect').attr('class', 'sea').attr('x', -W).attr('y', -H).attr('width', 3 * W).attr('height', 3 * H);
     const g = this.g = svg.append('g');
     if (wide) g.append('path').attr('class', 'sphere').attr('d', this.path({ type: 'Sphere' }));
 
