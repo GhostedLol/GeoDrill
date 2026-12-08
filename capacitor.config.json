@@ -1,0 +1,6 @@
+{
+  "appId": "com.geodrill.app",
+  "appName": "Geo Drill",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1e293b" }
+}
