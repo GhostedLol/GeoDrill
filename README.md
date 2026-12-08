@@ -9,7 +9,7 @@ Learn country **names, locations, flags and capitals** — by region (World → 
 - **⌨ Type all** – type every country (or capital) you can; the map fills in.
 - **✗ n** – practise only the ones you got wrong.
 
-Pick what to practise (Name / Map / Flag / Capital) and the answer style (4 or 6 choices, or typing). Progress is saved on the device.
+Pick what to practise (Name / Map / Flag / Capital) and the answer style (4 or 6 choices, or typing). Typing accepts common abbreviations and nicknames (UK, USA, Aus, NK, DRC, UAE, Holland…) and ISO 3-letter codes (DEU, AUT…). Progress is saved on the device.
 
 ## Run on a computer
 ```

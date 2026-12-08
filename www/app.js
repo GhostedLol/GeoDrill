@@ -49,9 +49,22 @@ function lev(a, b) {
   }
   return d[a.length][b.length];
 }
-function typedOk(input, answers) {
+// Extra names people type. Short ones (≤3 letters) + ISO alpha-3 codes are exact-match only.
+const NICK = {
+  US: ['US', 'USA', 'America', 'The States'], GB: ['UK', 'GB', 'Britain'], AU: ['Aus', 'Oz'], NZ: ['NZ'],
+  KP: ['NK', 'DPRK'], KR: ['SK', 'ROK', 'Republic of Korea'], AE: ['UAE', 'Emirates'], SA: ['KSA', 'Saudi'],
+  CD: ['DRC', 'Congo-Kinshasa'], CF: ['CAR'], ZA: ['RSA'], BA: ['Bosnia', 'BiH'], CZ: ['Czech'], NL: ['Holland', 'NL'],
+  VA: ['Vatican', 'Holy See'], VC: ['SVG', 'St Vincent'], KN: ['St Kitts'], TT: ['Trinidad'], AG: ['Antigua'],
+  ST: ['Sao Tome'], MK: ['Macedonia'], TR: ['Turkey'], CH: ['Swiss'], DE: ['Ger', 'Deutschland'], CN: ['PRC'],
+  TW: ['ROC'], DO: ['Dominican Rep'], GQ: ['Eq Guinea'], PG: ['PNG'], SB: ['Solomons'], LA: ['Lao'],
+};
+const isAbbr = a => norm(a).length <= 3;
+const namesOf = cc => [BY[cc].n, ...BY[cc].alt, ...(NICK[cc] || []).filter(a => !isAbbr(a))];
+const abbrOf = cc => [BY[cc].c3, ...(NICK[cc] || []).filter(isAbbr)].filter(Boolean).map(norm);
+function typedOk(input, answers, abbrs = []) {
   const x = norm(input);
   if (!x) return false;
+  if (abbrs.includes(x)) return true;
   return answers.some(a => { const y = norm(a); return y === x || (y.length >= 5 && lev(x, y) <= (y.length >= 9 ? 2 : 1)); });
 }
 function toast(msg) {
@@ -73,19 +86,19 @@ function speak(text) {
 }
 const sayCountry = (cc, withCap = true) => speak(BY[cc].n + (withCap && BY[cc].cap ? `. Capital: ${BY[cc].cap}.` : '.'));
 // Find a country by typed text (name, alt names; optional fuzzy).
-function findCountry(text, codes, fuzzy = true, field = 'n') {
+// Abbreviations only when asked (default: on submit), so live typing "aus…" can still reach Austria.
+function findCountry(text, codes, fuzzy = true, field = 'n', abbr = fuzzy) {
   const x = norm(text);
   if (!x) return null;
+  const names = cc => field === 'cap' ? [BY[cc].cap] : namesOf(cc);
   for (const cc of codes) {
-    const c = BY[cc];
-    const names = field === 'cap' ? [c.cap] : [c.n, ...c.alt];
-    if (names.some(a => norm(a) === x)) return cc;
+    if (names(cc).some(a => norm(a) === x)) return cc;
+    if (abbr && field !== 'cap' && abbrOf(cc).includes(x)) return cc;
   }
   if (!fuzzy) return null;
   let best = null, bd = 99;
   for (const cc of codes) {
-    const c = BY[cc];
-    for (const a of field === 'cap' ? [c.cap] : [c.n, ...c.alt]) {
+    for (const a of names(cc)) {
       const y = norm(a);
       if (y.startsWith(x) && x.length >= 3) { const d = y.length - x.length; if (d < bd) { bd = d; best = cc; } continue; }
       if (y.length >= 5) { const d = lev(x, y); if (d <= (y.length >= 9 ? 2 : 1) && d < bd) { bd = d; best = cc; } }
@@ -385,7 +398,7 @@ function Quiz(codes, mode = 'drill') {
       f.onsubmit = e => {
         e.preventDefault();
         const c = BY[round.cc];
-        const ok = typedOk(ti.value, X === 'cap' ? [c.cap] : [c.n, ...c.alt]);
+        const ok = X === 'cap' ? typedOk(ti.value, [c.cap]) : typedOk(ti.value, namesOf(c.c), abbrOf(c.c));
         ti.disabled = true;
         ti.classList.add(ok ? 'ok' : 'bad');
         if (!ok) ti.value = (ti.value ? ti.value + ' → ' : '') + (X === 'cap' ? c.cap : c.n);
@@ -672,6 +685,7 @@ function TypeAll(codes, field = 'n') {
   tick = setInterval(() => { $('.time').textContent = fmt(Date.now() - t0); }, 500);
   bar();
   const left = () => codes.filter(c => !found.has(c));
+  const allNames = COUNTRIES.flatMap(c => [...namesOf(c.c).map(norm), ...abbrOf(c.c)]);
   const hit = cc => {
     found.add(cc);
     map.mark(cc, 'ok'); map.label(cc, lab(cc), 'ok');
@@ -683,12 +697,14 @@ function TypeAll(codes, field = 'n') {
   ti.addEventListener('input', () => {
     if (gaveUp) return;
     let cc = findCountry(ti.value, left(), false, field);
-    if (!cc) { // unique prefix, e.g. "bosnia", "czech"
-      const x = norm(ti.value);
-      if (x.length >= 5) {
-        const m = codes.filter(c => (field === 'cap' ? [BY[c].cap] : [BY[c].n, ...BY[c].alt]).some(a => norm(a).startsWith(x)));
-        if (m.length === 1 && !found.has(m[0])) cc = m[0];
-      }
+    const x = norm(ti.value);
+    if (!cc && field === 'n' && x) { // abbreviation, unless it could still grow into another name ("us" → "usa", "aus" → "austria")
+      const a = left().find(c => abbrOf(c).includes(x));
+      if (a && !allNames.some(y => y !== x && y.startsWith(x))) cc = a;
+    }
+    if (!cc && x.length >= 5) { // unique prefix, e.g. "bosnia", "czech"
+      const m = codes.filter(c => (field === 'cap' ? [BY[c].cap] : namesOf(c)).some(a => norm(a).startsWith(x)));
+      if (m.length === 1 && !found.has(m[0])) cc = m[0];
     }
     if (cc) hit(cc);
     else if (findCountry(ti.value, [...found], false, field)) { ti.classList.add('dup'); setTimeout(() => ti.classList.remove('dup'), 300); }
@@ -697,7 +713,7 @@ function TypeAll(codes, field = 'n') {
     e.preventDefault();
     if (gaveUp) return;
     const cc = findCountry(ti.value, left(), true, field);
-    if (cc && !ti.value.match(/^.{0,3}$/)) hit(cc);
+    if (cc && (!ti.value.match(/^.{0,3}$/) || (field === 'n' && abbrOf(cc).includes(norm(ti.value))))) hit(cc);
     else { ti.classList.add('bad'); buzz(40); setTimeout(() => ti.classList.remove('bad'), 350); }
   };
   function finish(won) {

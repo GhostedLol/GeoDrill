@@ -82,6 +82,7 @@ const c3 = Object.fromEntries(list.map(c => [c.cca3, c.cca2]));
 const countries = list.map(c => ({
   nb: (c.borders || []).map(x => c3[x]).filter(Boolean),
   c: c.cca2,
+  c3: c.cca3, // typed answers accept ISO alpha-3 (AUS, DEU…)
   n: NAME[c.cca2] || c.name.common,
   cap: CAP[c.cca2] || c.capital?.[0] || '',
   ll: c.latlng, // [lat, lng]
